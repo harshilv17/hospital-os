@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+}
+
+html {
+  background: #f6f5f1;
+  color: #1c1917;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Kiosk and TV screens hide the site chrome */
+body:has([data-fullscreen]) .site-chrome {
+  display: none;
+}
+
+@media print {
+  .site-chrome,
+  .no-print {
+    display: none !important;
+  }
+}
