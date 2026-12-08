@@ -7,7 +7,7 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakart
 const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" });
 
 export const metadata: Metadata = {
-  title: "HMS · AI-powered Hospital Management System",
+  title: "Hospital OS · AI-powered Hospital Management System",
   description: "Online OPD tokens, QR check-in, AI clinical scribe, e-prescriptions, lab reports and patient records for one hospital.",
 };
 

@@ -88,5 +88,5 @@ export function toICS(reminders: Reminder[], hospital: string): string {
       );
     });
   });
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HMS//Reminders//EN", "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR", ""].join("\r\n");
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hospital OS//Reminders//EN", "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR", ""].join("\r\n");
 }

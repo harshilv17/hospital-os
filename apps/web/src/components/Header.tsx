@@ -31,7 +31,7 @@ export function Header() {
             <Activity size={18} strokeWidth={2.5} />
           </span>
           <span className="leading-tight">
-            <span className="block text-[15px] font-bold tracking-tight">HMS</span>
+            <span className="block text-[15px] font-bold tracking-tight">Hospital OS</span>
             <span className="block text-xs text-stone-500">{HOSPITAL}</span>
           </span>
         </Link>

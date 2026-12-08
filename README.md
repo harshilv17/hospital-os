@@ -1,4 +1,4 @@
-# HMS: AI-Powered Hospital Management System
+# Hospital OS: AI-Powered Hospital Management System
 
 A hospital management system for the OPD of one hospital. Patients book online, check in with a QR code, and get their prescription, lab reports and reminders in their account. The doctor just talks: speech is transcribed in the browser with Whisper, and an LLM turns the unstructured dictation into a structured clinical note, e-prescription and lab orders for the doctor to review and sign.
 
