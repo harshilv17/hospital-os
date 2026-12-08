@@ -46,7 +46,7 @@ Without Razorpay keys the app still works: online payment shows "pay at the desk
 ## Architecture
 
 ```
-apps/web  Next.js 16 + TypeScript + Tailwind, static export → Cloudflare Pages
+apps/web  Next.js 16 + TypeScript + Tailwind, static export → Cloudflare (Workers static assets)
           └─ public/whisper-worker.js   Whisper in the browser (transformers.js)
 apps/api  Node.js + Express 5 + TypeScript → Render
           ├─ routes/     auth, opd (booking, check-in, queue), clinical (scribe, Rx, lab), patient
@@ -97,7 +97,7 @@ Password for all: `demo1234`
 
 1. **Database:** create a free Postgres on [Neon](https://neon.tech) and copy the connection string.
 2. **API on Render:** New → Blueprint → this repo (uses `render.yaml`). Set `DATABASE_URL`, `GROQ_API_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` (test mode keys are free) and `CORS_ORIGIN` (your Pages URL). Tables and demo data are created on first boot. The free plan sleeps after 15 minutes idle; the first request then takes about a minute.
-3. **Frontend on Cloudflare Pages:** root directory `apps/web`, build command `npm install && npm run build`, output directory `out`, env var `NEXT_PUBLIC_API_URL` = your Render URL.
+3. **Frontend on Cloudflare:** `cd apps/web && NEXT_PUBLIC_API_URL=<your Render URL> npm run build && npx wrangler deploy` (static assets on Workers, custom domain from `wrangler.jsonc`).
 
 Whisper runs in the browser, so it costs nothing on the server and fits Render's 512 MB free plan.
 
