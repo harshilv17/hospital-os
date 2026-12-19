@@ -11,12 +11,22 @@ const NAV: Record<User["role"], [string, string][]> = {
   ],
   reception: [
     ["Front desk", "/staff/reception/"],
+    ["Beds", "/staff/ipd/"],
+    ["WhatsApp", "/staff/messages/"],
     ["Check-in kiosk", "/checkin/"],
     ["Queue screen", "/display/"],
   ],
-  doctor: [["My OPD", "/staff/doctor/"]],
-  pharmacy: [["Prescriptions", "/staff/pharmacy/"]],
+  doctor: [
+    ["My OPD", "/staff/doctor/"],
+    ["In-patients", "/staff/ipd/"],
+  ],
+  pharmacy: [["Pharmacy", "/staff/pharmacy/"]],
   lab: [["Lab orders", "/staff/lab/"]],
+  owner: [
+    ["Dashboard", "/staff/owner/"],
+    ["Beds", "/staff/ipd/"],
+    ["WhatsApp", "/staff/messages/"],
+  ],
 };
 
 export function Header() {
