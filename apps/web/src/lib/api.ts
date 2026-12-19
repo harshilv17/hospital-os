@@ -2,7 +2,7 @@ export const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 export const HOSPITAL = "Sunrise Multispeciality Hospital";
 export const CITY = "Rohtak, Haryana";
 
-export type Role = "patient" | "reception" | "doctor" | "pharmacy" | "lab";
+export type Role = "patient" | "reception" | "doctor" | "pharmacy" | "lab" | "owner";
 export interface User {
   id: number;
   role: Role;
@@ -15,7 +15,10 @@ export const homeFor: Record<Role, string> = {
   doctor: "/staff/doctor/",
   pharmacy: "/staff/pharmacy/",
   lab: "/staff/lab/",
+  owner: "/staff/owner/",
 };
+
+export const rupees = (n: number) => `₹${n.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 const TOKEN = "hms.token";
 const USER = "hms.user";
