@@ -1,7 +1,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import jwt from "jsonwebtoken";
 
-export type Role = "patient" | "reception" | "doctor" | "pharmacy" | "lab";
+export type Role = "patient" | "reception" | "doctor" | "pharmacy" | "lab" | "owner";
 export interface AuthUser {
   id: number;
   role: Role;
