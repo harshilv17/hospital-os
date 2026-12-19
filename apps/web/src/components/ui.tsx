@@ -2,8 +2,9 @@ import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from "react";
 
 const cx = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ");
 
-export const inputCls =
-  "w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-[15px] outline-none transition focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10 disabled:bg-stone-100";
+export const inputBase =
+  "rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-[15px] outline-none transition focus:border-teal-700 focus:ring-4 focus:ring-teal-700/10 disabled:bg-stone-100";
+export const inputCls = `w-full ${inputBase}`;
 
 export function Button({
   variant = "primary",

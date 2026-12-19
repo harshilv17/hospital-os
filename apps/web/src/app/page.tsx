@@ -24,11 +24,12 @@ const STEPS = [
   [QrCode, "Book a token online", "Pick a doctor and time. You get a token number and a QR code."],
   [ClipboardList, "Scan in at the hospital", "No registration counter. Scan the QR at the kiosk and wait for your token on the screen."],
   [Mic, "The doctor just talks", "Speech is transcribed on the doctor's device and AI drafts the note and prescription for the doctor to sign."],
-  [FileText, "Everything in your account", "Prescription, lab reports, a plain-language summary, medicine and revisit reminders."],
+  [FileText, "Everything on WhatsApp", "Prescription, lab reports and a plain-language summary arrive as a link, plus a reminder before your revisit."],
 ] as const;
 
 // Seeded demo accounts so reviewers can try every role.
 const DEMO = [
+  ["Hospital owner (dashboard)", "9000000004"],
   ["Patient", "9000000100"],
   ["Doctor (General Medicine)", "9000000010"],
   ["Reception", "9000000001"],

@@ -57,10 +57,10 @@ export function unsupportedItems(note: ClinicalNote, transcript: string): string
   return [...note.medicines.map((m) => m.medicine), ...note.labTests].filter((name) => !t.includes(keyWord(name)));
 }
 
-export async function draftNote(transcript: string, language: "English" | "Hindi"): Promise<{ note: ClinicalNote; flags: string[] }> {
+/** One JSON-mode completion from Llama 3.3 70B on Groq. */
+async function llmJson(system: string, user: string): Promise<unknown> {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new HttpError(503, "AI scribe is not configured (GROQ_API_KEY missing).");
-
   const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -69,8 +69,8 @@ export async function draftNote(transcript: string, language: "English" | "Hindi
       temperature: 0,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: SYSTEM(language) },
-        { role: "user", content: `Transcript:\n"""${transcript}"""` },
+        { role: "system", content: system },
+        { role: "user", content: user },
       ],
     }),
     signal: AbortSignal.timeout(45_000),
@@ -80,12 +80,51 @@ export async function draftNote(transcript: string, language: "English" | "Hindi
     throw new HttpError(502, "AI scribe is busy. Try again in a moment.");
   }
   const data = (await res.json()) as { choices: { message: { content: string } }[] };
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(data.choices[0].message.content);
+    return JSON.parse(data.choices[0].message.content);
   } catch {
     throw new HttpError(502, "AI scribe returned an unreadable note. Try again.");
   }
-  const note = ClinicalNote.parse(parsed);
+}
+
+export async function draftNote(transcript: string, language: "English" | "Hindi"): Promise<{ note: ClinicalNote; flags: string[] }> {
+  const note = ClinicalNote.parse(await llmJson(SYSTEM(language), `Transcript:\n"""${transcript}"""`));
   return { note, flags: unsupportedItems(note, transcript) };
+}
+
+// Discharge summary -----------------------------------------------------------
+
+export const DischargeSummary = z.object({
+  diagnosis: z.string().default(""),
+  presentingComplaints: z.string().default(""),
+  hospitalCourse: z.string().default(""),
+  investigations: z.string().default(""),
+  conditionAtDischarge: z.string().default(""),
+  medicines: z.array(Medicine).default([]),
+  advice: z.string().default(""),
+  followUpDays: z.coerce.number().int().min(1).max(365).nullable().default(null),
+});
+export type DischargeSummary = z.infer<typeof DischargeSummary>;
+
+const DISCHARGE_SYSTEM = `You write discharge summaries for an Indian hospital.
+You get the admission reason and the doctor's dated progress notes for one in-patient stay.
+Return ONLY a JSON object with these keys:
+- diagnosis: final diagnosis
+- presentingComplaints: why the patient was admitted
+- hospitalCourse: what happened day by day, treatment given and response, in a short paragraph
+- investigations: tests done and key results mentioned in the notes
+- conditionAtDischarge: the patient's state when leaving
+- medicines: discharge medicines as array of {medicine, dose, frequency, timing, durationDays};
+  frequency uses Indian notation morning-afternoon-night, e.g. "1-0-1", or "SOS"
+- advice: diet, activity, warning signs to return
+- followUpDays: days until the review visit, or null
+Rules: use ONLY what the notes say. If something is not mentioned, use "" or [] or null.
+Never invent a medicine, dose, test or result.`;
+
+export async function draftDischarge(reason: string, notes: { at: string; text: string }[]) {
+  const text = `Admitted for: ${reason}\n\nProgress notes:\n${notes.map((n) => `[${n.at}] ${n.text}`).join("\n")}`;
+  const summary = DischargeSummary.parse(await llmJson(DISCHARGE_SYSTEM, `"""${text}"""`));
+  // Same guard as the OPD scribe: discharge medicines must appear in the notes.
+  const flags = unsupportedItems({ ...ClinicalNote.parse({}), medicines: summary.medicines }, text);
+  return { summary, flags };
 }

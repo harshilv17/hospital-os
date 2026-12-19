@@ -2,7 +2,7 @@
 import { AlertTriangle, FileText, PhoneCall, Plus, Sparkles, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Recorder } from "@/components/Recorder";
-import { Alert, Button, Card, Empty, Field, PageTitle, Status, inputCls } from "@/components/ui";
+import { Alert, Button, Card, Empty, Field, PageTitle, Status, inputBase, inputCls } from "@/components/ui";
 import { api, fmtDay, openFile } from "@/lib/api";
 import { usePoll, useSession } from "@/lib/useSession";
 
@@ -154,7 +154,7 @@ function Consult({ row, onDone }: { row: QueueRow; onDone: () => void }) {
           <textarea value={transcript} onChange={(e) => setTranscript(e.target.value)} rows={5} className={inputCls} />
         </Field>
         <div className="flex flex-wrap items-center gap-3">
-          <select value={lang} onChange={(e) => setLang(e.target.value as "English" | "Hindi")} className={`${inputCls} w-auto`} aria-label="Patient summary language">
+          <select value={lang} onChange={(e) => setLang(e.target.value as "English" | "Hindi")} className={`${inputBase} w-auto`} aria-label="Patient summary language">
             <option value="English">Patient summary in English</option>
             <option value="Hindi">Patient summary in Hindi</option>
           </select>

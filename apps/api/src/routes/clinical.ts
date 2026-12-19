@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { z } from "zod";
-import { one, q, tx } from "../db/index.js";
+import { one, pool, q, tx } from "../db/index.js";
 import { auth } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
 import { draftNote } from "../services/scribe.js";
 import { addDays, nowIST } from "../services/time.js";
 import { doctorIdOf } from "./opd.js";
+import { shareLink } from "../services/share.js";
+import { enqueue } from "../services/whatsapp.js";
 
 export const clinicalRoutes = Router();
 
@@ -110,32 +112,15 @@ clinicalRoutes.post("/consultations", auth("doctor"), async (req, res) => {
     }
     for (const t of b.labTests) await c.query("insert into lab_orders (consultation_id, test) values ($1, $2)", [cid, t]);
     await c.query("update appointments set status = 'completed' where id = $1", [b.appointmentId]);
+    const who = await c.query(
+      `select p.phone, u.name as doctor from appointments a join users p on p.id = a.patient_id
+         join doctors d on d.id = a.doctor_id join users u on u.id = d.user_id where a.id = $1`,
+      [b.appointmentId],
+    );
+    await enqueue(c, who.rows[0].phone, "hos_visit", [who.rows[0].doctor, shareLink({ k: "visit", id: cid })], `visit:${cid}`);
     return cid;
   });
   res.status(201).json({ id });
-});
-
-clinicalRoutes.get("/pharmacy/queue", auth("pharmacy"), async (_req, res) => {
-  const rows = await q(
-    `select c.id, c.signed_at, c.dispensed_at, p.name as patient, p.phone, u.name as doctor, a.token,
-            json_agg(json_build_object('medicine', i.medicine, 'dose', i.dose, 'frequency', i.frequency,
-                     'timing', i.timing, 'duration_days', i.duration_days) order by i.id) as items
-       from consultations c join appointments a on a.id = c.appointment_id
-       join users p on p.id = a.patient_id join doctors d on d.id = a.doctor_id join users u on u.id = d.user_id
-       join prescription_items i on i.consultation_id = c.id
-      where c.signed_at > now() - interval '2 days'
-      group by c.id, p.name, p.phone, u.name, a.token
-      order by (c.dispensed_at is not null), c.signed_at`,
-  );
-  res.json(rows);
-});
-
-clinicalRoutes.post("/pharmacy/:id/dispense", auth("pharmacy"), async (req, res) => {
-  const r = await one("update consultations set dispensed_at = now() where id = $1 and dispensed_at is null returning id", [
-    Number(req.params.id),
-  ]);
-  if (!r) throw new HttpError(409, "Already dispensed.");
-  res.json({ ok: true });
 });
 
 clinicalRoutes.get("/lab/orders", auth("lab"), async (_req, res) => {
@@ -163,12 +148,15 @@ clinicalRoutes.post("/lab/orders/:id/report", auth("lab"), async (req, res) => {
     .parse(req.body);
   const data = Buffer.from(b.dataBase64, "base64");
   if (data.length > MAX_REPORT_BYTES) throw new HttpError(413, "Report must be under 5 MB.");
-  const r = await one(
-    `update lab_orders set status = 'reported', report_name = $2, report_mime = $3, report_data = $4, reported_at = now()
-      where id = $1 returning id`,
+  const r = await one<{ test: string; consultation_id: number; phone: string }>(
+    `update lab_orders l set status = 'reported', report_name = $2, report_mime = $3, report_data = $4, reported_at = now()
+       from consultations c join appointments a on a.id = c.appointment_id join users p on p.id = a.patient_id
+      where l.id = $1 and c.id = l.consultation_id
+      returning l.test, l.consultation_id, p.phone`,
     [Number(req.params.id), b.fileName, b.mime, data],
   );
   if (!r) throw new HttpError(404, "Lab order not found.");
+  await enqueue(pool, r.phone, "hos_report", [r.test, shareLink({ k: "visit", id: r.consultation_id })], `report:${req.params.id}`);
   res.json({ ok: true });
 });
 

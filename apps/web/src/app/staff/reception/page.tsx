@@ -2,7 +2,7 @@
 import { Monitor, QrCode, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Alert, Button, Card, Empty, Field, PageTitle, Status, inputCls } from "@/components/ui";
+import { Alert, Button, Card, Empty, Field, PageTitle, Status, inputBase, inputCls } from "@/components/ui";
 import { api } from "@/lib/api";
 import { usePoll, useSession } from "@/lib/useSession";
 
@@ -102,7 +102,7 @@ export default function Reception() {
         <Card className="p-0">
           <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-5 py-3">
             <h2 className="font-semibold">Today&apos;s tokens</h2>
-            <select value={filter} onChange={(e) => setFilter(Number(e.target.value))} className={`${inputCls} w-auto py-1.5`} aria-label="Filter by doctor">
+            <select value={filter} onChange={(e) => setFilter(Number(e.target.value))} className={`${inputBase} w-auto py-1.5`} aria-label="Filter by doctor">
               <option value={0}>All doctors</option>
               {deps.flatMap((d) => d.doctors).map((d) => (
                 <option key={d.id} value={d.id}>
