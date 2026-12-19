@@ -1,12 +1,13 @@
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import { z } from "zod";
-import { one, q, tx } from "../db/index.js";
+import { one, pool, q, tx } from "../db/index.js";
 import { auth } from "../middleware/auth.js";
 import { HttpError } from "../middleware/error.js";
 import { checkinCode } from "../services/auth.js";
 import { opdSlots, tokenFor } from "../services/slots.js";
 import { addDays, nowIST } from "../services/time.js";
+import { enqueue } from "../services/whatsapp.js";
 
 export const opdRoutes = Router();
 
@@ -89,6 +90,8 @@ opdRoutes.post("/appointments", auth("patient"), async (req, res) => {
      values ($1, $2, $3, $4, $5, $6, $7) returning id, token, checkin_code`,
     [req.user!.id, doc.id, b.day, b.slot, s.token, b.reason, checkinCode()],
   );
+  const me = await one<{ phone: string }>("select phone from users where id = $1", [req.user!.id]);
+  await enqueue(pool, me!.phone, "hos_booked", [appt.token, doc.name, `${b.day} ${b.slot}`, appt.checkin_code], `booked:${appt.id}`);
   res.status(201).json(appt);
 });
 
@@ -214,7 +217,7 @@ opdRoutes.get("/queue/today", auth("reception", "doctor"), async (req, res) => {
 opdRoutes.post("/appointments/:id/call", auth("doctor"), async (req, res) => {
   const doctorId = await doctorIdOf(req.user!.id);
   const r = await one(
-    `update appointments set status = 'in_consult'
+    `update appointments set status = 'in_consult', called_at = coalesce(called_at, now())
       where id = $1 and doctor_id = $2 and day = $3 and status in ('checked_in','in_consult') returning id, patient_id`,
     [Number(req.params.id), doctorId, nowIST().day],
   );

@@ -24,3 +24,11 @@ services:
         sync: false
       - key: CORS_ORIGIN # your Cloudflare Pages URL, e.g. https://hms.pages.dev
         sync: false
+      - key: WEB_URL # frontend URL, used in WhatsApp links
+        sync: false
+      - key: WHATSAPP_TOKEN # optional: WhatsApp Cloud API; without it the desk sends from wa.me links
+        sync: false
+      - key: WHATSAPP_PHONE_ID
+        sync: false
+      - key: HOSPITAL_GSTIN # optional: printed on pharmacy invoices
+        sync: false
