@@ -61,8 +61,8 @@ clinicalRoutes.post("/scribe/draft", auth("doctor"), async (req, res) => {
       language: z.enum(["English", "Hindi"]).default("English"),
     })
     .parse(req.body);
-  await ownConsult(b.appointmentId, req.user!.id);
-  res.json(await draftNote(b.transcript, b.language));
+  const { patient_id } = await ownConsult(b.appointmentId, req.user!.id);
+  res.json(await draftNote(b.transcript, b.language, patient_id));
 });
 
 const Sign = z.object({
