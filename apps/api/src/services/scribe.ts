@@ -57,13 +57,21 @@ export function unsupportedItems(note: ClinicalNote, transcript: string): string
   return [...note.medicines.map((m) => m.medicine), ...note.labTests].filter((name) => !t.includes(keyWord(name)));
 }
 
-/** One JSON-mode completion from Llama 3.3 70B on Groq. */
-async function llmJson(system: string, user: string): Promise<unknown> {
-  const key = process.env.GROQ_API_KEY;
-  if (!key) throw new HttpError(503, "AI scribe is not configured (GROQ_API_KEY missing).");
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+/**
+ * One JSON-mode completion from Llama 3.3 70B on Groq. With DPDP_GATEWAY_URL set, the call goes through the
+ * DPDP gateway, which hides phone, Aadhaar, PAN, UPI and account numbers and keeps the record of the call.
+ */
+async function llmJson(system: string, user: string, patientId: number, purpose: string): Promise<unknown> {
+  const gateway = process.env.DPDP_GATEWAY_URL?.replace(/\/$/, "");
+  const key = gateway ? process.env.DPDP_GATEWAY_KEY : process.env.GROQ_API_KEY;
+  if (!key) throw new HttpError(503, `AI scribe is not configured (${gateway ? "DPDP_GATEWAY_KEY" : "GROQ_API_KEY"} missing).`);
+  const res = await fetch(`${gateway || "https://api.groq.com/openai/v1"}/chat/completions`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+      ...(gateway && { "x-dpdp-subject": `patient-${patientId}`, "x-dpdp-purpose": purpose }),
+    },
     body: JSON.stringify({
       model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
       temperature: 0,
@@ -76,7 +84,8 @@ async function llmJson(system: string, user: string): Promise<unknown> {
     signal: AbortSignal.timeout(45_000),
   });
   if (!res.ok) {
-    console.error("groq", res.status, await res.text().catch(() => ""));
+    if (gateway && res.status === 403) throw new HttpError(403, "This patient's data is being deleted, so the AI scribe is off for them.");
+    console.error(gateway ? "gateway" : "groq", res.status, await res.text().catch(() => ""));
     throw new HttpError(502, "AI scribe is busy. Try again in a moment.");
   }
   const data = (await res.json()) as { choices: { message: { content: string } }[] };
@@ -87,8 +96,8 @@ async function llmJson(system: string, user: string): Promise<unknown> {
   }
 }
 
-export async function draftNote(transcript: string, language: "English" | "Hindi"): Promise<{ note: ClinicalNote; flags: string[] }> {
-  const note = ClinicalNote.parse(await llmJson(SYSTEM(language), `Transcript:\n"""${transcript}"""`));
+export async function draftNote(transcript: string, language: "English" | "Hindi", patientId: number): Promise<{ note: ClinicalNote; flags: string[] }> {
+  const note = ClinicalNote.parse(await llmJson(SYSTEM(language), `Transcript:\n"""${transcript}"""`, patientId, "scribe"));
   return { note, flags: unsupportedItems(note, transcript) };
 }
 
@@ -121,9 +130,9 @@ Return ONLY a JSON object with these keys:
 Rules: use ONLY what the notes say. If something is not mentioned, use "" or [] or null.
 Never invent a medicine, dose, test or result.`;
 
-export async function draftDischarge(reason: string, notes: { at: string; text: string }[]) {
+export async function draftDischarge(reason: string, notes: { at: string; text: string }[], patientId: number) {
   const text = `Admitted for: ${reason}\n\nProgress notes:\n${notes.map((n) => `[${n.at}] ${n.text}`).join("\n")}`;
-  const summary = DischargeSummary.parse(await llmJson(DISCHARGE_SYSTEM, `"""${text}"""`));
+  const summary = DischargeSummary.parse(await llmJson(DISCHARGE_SYSTEM, `"""${text}"""`, patientId, "discharge summary"));
   // Same guard as the OPD scribe: discharge medicines must appear in the notes.
   const flags = unsupportedItems({ ...ClinicalNote.parse({}), medicines: summary.medicines }, text);
   return { summary, flags };

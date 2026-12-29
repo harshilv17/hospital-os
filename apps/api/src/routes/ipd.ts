@@ -151,7 +151,7 @@ ipdRoutes.post("/ipd/admissions/:id/discharge-draft", auth("doctor"), async (req
     [a.id],
   );
   if (notes.length === 0) throw new HttpError(409, "Write at least one progress note first.");
-  res.json(await draftDischarge(a.reason, notes));
+  res.json(await draftDischarge(a.reason, notes, a.patient_id));
 });
 
 ipdRoutes.post("/ipd/admissions/:id/summary", auth("doctor"), async (req, res) => {
